@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <title>AI Assistant</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #101114;
+      color: #f4f4f5;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    button, textarea { font: inherit; }
+    button { color: inherit; }
+
+    .app { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding: 22px 16px;
+      border-right: 1px solid #28292e;
+      background: #151619;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px; font-weight: 650; }
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #9a7bff, #6745e8);
+      font-size: 18px;
+    }
+    .new-chat, .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 42px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: #c7c7ce;
+      text-align: left;
+      cursor: pointer;
+    }
+    .new-chat { border-color: #37383e; color: #fff; }
+    .new-chat:hover, .nav-item:hover { background: #202126; }
+    .nav { display: grid; gap: 5px; }
+    .nav-label { padding: 0 12px 5px; color: #777982; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .nav-item.active { background: #292532; color: #d4c8ff; }
+    .side-bottom { margin-top: auto; border-top: 1px solid #292a2f; padding-top: 16px; }
+    .profile { display: flex; align-items: center; gap: 10px; padding: 10px 8px 0; color: #b6b7bf; font-size: 13px; }
+    .avatar { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #35363d; color: white; }
+
+    .main { display: flex; min-width: 0; flex-direction: column; min-height: 100vh; }
+    .topbar { display: flex; height: 68px; align-items: center; justify-content: space-between; padding: 0 30px; border-bottom: 1px solid #28292e; }
+    .top-title { font-size: 14px; font-weight: 600; }
+    .status { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: #92949d; font-size: 12px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #49d69a; box-shadow: 0 0 10px #49d69a77; }
+    .menu-button { display: none; border: 0; background: transparent; font-size: 20px; cursor: pointer; }
+
+    .conversation { display: flex; flex: 1; flex-direction: column; width: min(820px, 100%); margin: 0 auto; padding: 42px 28px 24px; }
+    .welcome { margin: auto 0 22px; }
+    .welcome h1 { margin: 0 0 7px; font-size: clamp(25px, 4vw, 34px); letter-spacing: -.04em; }
+    .welcome p { margin: 0; color: #a3a4ad; font-size: 14px; }
+    .message-list { display: grid; gap: 20px; }
+    .message { display: flex; align-items: flex-start; gap: 12px; line-height: 1.65; }
+    .message .avatar { flex: 0 0 30px; margin-top: 2px; }
+    .message-body { min-width: 0; }
+    .message-name { margin: 0 0 6px; color: #dedee3; font-size: 13px; font-weight: 650; }
+    .message-text { margin: 0; color: #d3d3d9; font-size: 14px; white-space: pre-wrap; }
+    .code-card { overflow: hidden; margin-top: 14px; border: 1px solid #34353d; border-radius: 12px; background: #17181c; }
+    .code-header { display: flex; justify-content: space-between; align-items: center; padding: 9px 13px; border-bottom: 1px solid #303138; color: #a7a8b0; font-size: 12px; }
+    .copy-button { border: 0; background: transparent; color: #c5c5ce; cursor: pointer; }
+    pre { overflow-x: auto; margin: 0; padding: 14px; color: #ddd6ff; font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .composer { margin-top: 24px; padding: 12px; border: 1px solid #383940; border-radius: 15px; background: #191a1e; box-shadow: 0 10px 35px #0002; }
+    .composer textarea { display: block; width: 100%; min-height: 54px; max-height: 160px; resize: vertical; padding: 6px 7px; border: 0; outline: 0; background: transparent; color: #f4f4f5; font-size: 14px; }
+    .composer textarea::placeholder { color: #777982; }
+    .composer-bottom { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 0; }
+    .hint { color: #777982; font-size: 11px; }
+    .send-button { display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 10px; background: #7958f5; color: white; cursor: pointer; }
+    .send-button:hover { background: #896dff; }
+    .send-button:disabled { cursor: not-allowed; opacity: .45; }
+    .disclaimer { margin: 10px 0 0; color: #70717a; font-size: 11px; text-align: center; }
+
+    @media (max-width: 700px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; z-index: 2; inset: 0 auto 0 0; width: 260px; transform: translateX(-100%); transition: transform .2s ease; box-shadow: 15px 0 40px #0008; }
+      .sidebar.open { transform: translateX(0); }
+      .topbar { height: 60px; padding: 0 16px; }
+      .menu-button { display: block; margin-right: 10px; }
+      .topbar-left { display: flex; align-items: center; }
+      .conversation { min-height: calc(100vh - 60px); padding: 26px 16px 16px; }
+      .welcome { margin-top: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="brand-mark">✦</span><span>Super AI</span></div>
+      <button class="new-chat" id="newChat"><span>＋</span> New chat</button>
+      <nav class="nav" aria-label="Main navigation">
+        <div class="nav-label">Workspace</div>
+        <button class="nav-item active" data-tab="AI"><span>✧</span> AI</button>
+        <button class="nav-item" data-tab="Videos"><span>▶</span> Videos</button>
+        <button class="nav-item" data-tab="Create"><span>✚</span> Create</button>
+        <button class="nav-item" data-tab="Calls"><span>◉</span> Calls</button>
+        <button class="nav-item" data-tab="Status"><span>◌</span> Status</button>
+      </nav>
+      <div class="side-bottom">
+        <div class="profile"><span class="avatar">U</span><span>Your workspace</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-button" id="menuButton" aria-label="Open menu">☰</button>
+          <div>
+            <div class="top-title" id="topTitle">AI Assistant</div>
+            <div class="status"><span class="dot"></span><span>Online · streaming demo</span></div>
+          </div>
+        </div>
+        <span aria-hidden="true" style="color:#858690">•••</span>
+      </header>
+      <section class="conversation" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <h1>How can I help you today?</h1>
+          <p>Ask a question, explore an idea, or get help with code.</p>
+        </div>
+        <div class="message-list" id="messageList">
+          <article class="message">
+            <span class="avatar">AI</span>
+            <div class="message-body">
+              <p class="message-name">AI Assistant</p>
+              <p class="message-text">Here is a quick example of a cleanup function:</p>
+              <div class="code-card">
+                <div class="code-header"><span>JavaScript · React</span><button class="copy-button" id="copyButton">Copy</button></div>
+                <pre id="codeSample"><code>useEffect(() =&gt; {
+  const id = setInterval(tick, 1000);
+  return () =&gt; clearInterval(id); // runs on unmount or re-run
+}, []);</code></pre>
+              </div>
+              <p class="message-text" style="margin-top:12px">The returned function runs before the next effect and when the component unmounts, so timers, subscriptions, and listeners never leak.</p>
+            </div>
+          </article>
+        </div>
+        <form class="composer" id="chatForm">
+          <textarea id="prompt" rows="2" placeholder="Message the assistant…" aria-label="Message the assistant"></textarea>
+          <div class="composer-bottom"><span class="hint">Enter to send · Shift + Enter for a new line</span><button class="send-button" type="submit" aria-label="Send message">↑</button></div>
+        </form>
+        <p class="disclaimer">Demo interface · responses are simulated</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.querySelector("#chatForm");
+    const promptInput = document.querySelector("#prompt");
+    const messageList = document.querySelector("#messageList");
+    const welcome = document.querySelector("#welcome");
+    const sidebar = document.querySelector("#sidebar");
+
+    function addMessage(name, text, isUser = false) {
+      const article = document.createElement("article");
+      article.className = "message";
+      const avatar = document.createElement("span");
+      avatar.className = "avatar";
+      avatar.textContent = isUser ? "U" : "AI";
+      const body = document.createElement("div");
+      body.className = "message-body";
+      const label = document.createElement("p");
+      label.className = "message-name";
+      label.textContent = name;
+      const content = document.createElement("p");
+      content.className = "message-text";
+      content.textContent = text;
+      body.append(label, content);
+      article.append(avatar, body);
+      messageList.append(article);
+      article.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = promptInput.value.trim();
+      if (!text) return;
+      welcome.hidden = true;
+      addMessage("You", text, true);
+      promptInput.value = "";
+      window.setTimeout(() => addMessage("AI Assistant", "Thanks for your message! This is a UI demo. Connect an AI service to enable real responses."), 450);
+    });
+
+    promptInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    document.querySelector("#newChat").addEventListener("click", () => {
+      messageList.replaceChildren();
+      welcome.hidden = false;
+      promptInput.value = "";
+      promptInput.focus();
+      sidebar.classList.remove("open");
+    });
+
+    document.querySelectorAll(".nav-item").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelector(".nav-item.active")?.classList.remove("active");
+        button.classList.add("active");
+        document.querySelector("#topTitle").textContent = button.dataset.tab === "AI" ? "AI Assistant" : button.dataset.tab;
+        sidebar.classList.remove("open");
+      });
+    });
+
+    document.querySelector("#menuButton").addEventListener("click", () => sidebar.classList.toggle("open"));
+    document.querySelector("#copyButton").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const code = document.querySelector("#codeSample").innerText;
+      try {
+        await navigator.clipboard.writeText(code);
+        button.textContent = "Copied!";
+        window.setTimeout(() => { button.textContent = "Copy"; }, 1400);
+      } catch {
+        button.textContent = "Copy unavailable";
+      }
+    });
+  </script>
+</body>
+</html>
